@@ -1,0 +1,11 @@
+# Build outputs
+gridlock.exe
+gridlock.res.o
+*.o
+/gridlock
+gridlock_test*
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.log
