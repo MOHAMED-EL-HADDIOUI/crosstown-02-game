@@ -1,37 +1,54 @@
 <p align="center">
-  <img src="crosstown-02-logo.png" width="176" alt="CROSSTOWN '02 app icon: Night tile with a checker roundel, STOP spray and '02 marker">
+  <img src="crosstown-02-logo.png" width="168" alt="CROSSTOWN '02 app icon: a Night tile with a yellow checker roundel, red STOP spray and a white '02 marker">
 </p>
 
 <h1 align="center">CROSSTOWN '02</h1>
 
-<p align="center"><strong>New York City, fall 2002.</strong> Skate Hell’s Kitchen, hail a cab through Midtown, and cross the bridge into New Jersey.</p>
+<p align="center"><strong>A whole New York City in one C++ file.</strong><br>
+Open-world driving and skating in the fall of 2002.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%2011-fbb51c?style=flat-square&labelColor=0f0d13" alt="Platforms: macOS and Windows 11">
+  <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus&logoColor=white" alt="C++17">
+  <img src="https://img.shields.io/badge/OpenGL-4.1-5586A4?style=flat-square&logo=opengl&logoColor=white" alt="OpenGL 4.1">
+  <img src="https://img.shields.io/badge/jobs-12-e5361f?style=flat-square&labelColor=0f0d13" alt="12 jobs">
+  <img src="https://img.shields.io/badge/source-one%20file-f7f0de?style=flat-square&labelColor=0f0d13" alt="One source file">
+</p>
+
+<p align="center">
+  <a href="#run-it"><strong>Run it</strong></a> &middot;
+  <a href="#first-ride"><strong>Controls</strong></a> &middot;
+  <a href="#under-the-hood"><strong>How it works</strong></a>
+</p>
 
 <p align="center">
   <a href="hells-kitchen.jpg"><img src="hells-kitchen.jpg" width="49%" alt="Skating toward a block party in Hell’s Kitchen"></a>
   <a href="midtown.jpg"><img src="midtown.jpg" width="49%" alt="Driving a yellow cab through Midtown at dusk"></a>
 </p>
+<p align="center"><sub>Block Party ’02 in Hell’s Kitchen &middot; Midtown at dusk</sub></p>
 
-**CROSSTOWN '02** is an open-world driving and skating game set in New York City at the tail end of 2002. Work through twelve jobs across Hell’s Kitchen, Midtown and New Jersey, or spend the afternoon kickflipping past hot dog carts and yellow cabs.
+**CROSSTOWN '02** is an open-world driving and skating game set in New York City in the fall of 2002. Work your way through twelve jobs across Hell’s Kitchen, Midtown and New Jersey, or take the long way home past hot dog carts, storefronts and yellow cabs.
 
-The whole game lives in one C++ source file, [`gridlock.cpp`](gridlock.cpp). Streets, buildings, vehicles, people, textures, sound effects and music are generated at startup, which leaves the app icon as the only build-time asset.
+Everything you see and hear runs from one C++ source file, [`gridlock.cpp`](gridlock.cpp) (~77,000 lines). Streets, buildings, vehicles, people, textures, sound effects and music are generated at startup. The only build-time asset is the app icon.
 
-This is the game from Bijan Bowen’s Claude Opus 5.6 test, running under the CROSSTOWN '02 name with native macOS and Windows 11 backends.
+> **Origin:** CROSSTOWN '02 is the game from Bijan Bowen’s Claude Opus 5.6 test, now running under a new name with native macOS and Windows 11 backends.
 
-## What’s in the city
+## The city is yours
 
-- **Twelve jobs** that take you from Hell’s Kitchen to Midtown and across the bridge into New Jersey.
-- **Foot, board or wheel:** walk the sidewalks, grab your skateboard, or flag down a cab and drive.
-- **Trick and crash replays:** stick a landing or wreck a car, then hit **Z** to watch the last few seconds again.
-- **A busy street:** pedestrians, traffic, police, storefronts, street signs and a city map full of places to stop.
-- **Nothing pre-baked:** every texture, building, vehicle, person, sound effect and song comes out of the code at runtime.
+- **Twelve jobs.** A campaign that starts in Hell’s Kitchen, crosses Midtown and heads over the bridge into New Jersey.
+- **Walk, skate or drive.** Hop on a board, flag down a cab, or take the wheel of the cars sharing the road.
+- **Trick and crash replays.** Stick a landing or wreck a car, then hit **Z** to watch the last few seconds again.
+- **Street life.** Pedestrians, traffic, police, storefronts, street signs and a city map full of places to stop.
+- **Nothing pre-baked.** Geometry, textures, characters, sound effects and music are built in code at startup.
 
 <p align="center">
-  <a href="kickflip.jpg"><img src="kickflip.jpg" width="82%" alt="Ollieing through a crosswalk with a mission prompt and trick score on screen"></a>
+  <a href="kickflip.jpg"><img src="kickflip.jpg" width="82%" alt="Ollieing through a crosswalk with a mission prompt and trick score visible"></a>
 </p>
+<p align="center"><sub>Hitting the street with a mission prompt and trick score on screen.</sub></p>
 
-## One file, two native backends
+## Under the hood
 
-No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` compiles straight into a native game on both platforms:
+No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` compiles directly for both platforms:
 
 |  | macOS | Windows 11 |
 | --- | --- | --- |
@@ -40,13 +57,18 @@ No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` 
 | Text and 2D | CoreText, CoreGraphics | GDI+ |
 | Audio | CoreAudio | WinMM |
 
-The Night tile and checker roundel logo in this README is also the app icon. On Windows, `gridlock.ico` is embedded into `gridlock.exe` through `gridlock.rc`, and the window and taskbar icons are painted procedurally at startup from the same design. On macOS, the Dock icon is drawn in code with CoreGraphics.
+- **Deterministic 120 Hz simulation** with interpolated rendering and replays that rewind the world state.
+- **Procedural content pipeline** covering city layout, geometry, signage, textures, characters, vehicles, synthesized audio and music.
+- **Native app icon** embedded in the Windows executable and painted at runtime for window, taskbar and macOS Dock icons.
+- **Portable saves** written atomically, with existing `GRIDLOCK '02` saves picked up automatically.
 
-## Run it on macOS
+**Repository layout:** [`gridlock.cpp`](gridlock.cpp) is the whole game; [`build-win.bat`](build-win.bat) drives the Windows build; `gridlock.ico` and `gridlock.rc` hold the embedded Windows icon.
 
-You’ll need Apple’s Command Line Tools. If you don’t have them, run `xcode-select --install` in Terminal first.
+## Run it
 
-Open Terminal in the folder containing `gridlock.cpp` and run:
+### macOS
+
+**Requirements:** macOS with Apple’s Command Line Tools (`xcode-select --install`). From the folder containing `gridlock.cpp`:
 
 ```sh
 clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
@@ -55,25 +77,25 @@ clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
 ./gridlock
 ```
 
-The macOS build uses only system frameworks; the Dock icon is drawn in code.
+The build uses only system frameworks; the Dock icon is drawn in code.
 
-## Run it on Windows 11
+### Windows 11
 
-You’ll need 64-bit Windows 11, OpenGL 4.1 support, and the TDM-GCC/MinGW-w64 `g++` compiler (10.3.0 is what this port is built and tested with). From the folder containing `gridlock.cpp`:
+**Requirements:** 64-bit Windows 11, OpenGL 4.1, and TDM-GCC/MinGW-w64 `g++` 10.3.0 (the toolchain this port is built and tested with). From the folder containing `gridlock.cpp`:
 
 ```bat
 build-win.bat
 .\gridlock.exe
 ```
 
-Or compile the embedded icon resource and link the executable directly:
+`build-win.bat` compiles `gridlock.rc` with `windres`, links the embedded icon and builds a console-free executable. To run the steps yourself:
 
 ```bat
 windres gridlock.rc -O coff -o gridlock.res.o
 g++ -std=c++17 -O2 -Wa,-mbig-obj -mwindows -municode -static -static-libgcc -static-libstdc++ gridlock.cpp gridlock.res.o -o gridlock.exe -lopengl32 -lgdi32 -luser32 -lole32 -luuid -lgdiplus -lwinmm -lshell32
 ```
 
-`gridlock.exe` is a native Windows GUI application with no console window and no third-party runtime libraries; it imports only Windows system DLLs. `gridlock.ico` and `gridlock.rc` are the only build-time assets.
+`gridlock.exe` imports only Windows system DLLs. `gridlock.ico` and `gridlock.rc` are the only build-time assets.
 
 ## First ride
 
@@ -96,4 +118,8 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 
 ## Saves
 
-Progress is saved in `~/Library/Application Support/CROSSTOWN 02/save.txt` on macOS and `%APPDATA%\CROSSTOWN 02\save.txt` on Windows. Saves from the earlier GRIDLOCK '02 name in the old `GRIDLOCK 02` folder are picked up automatically; the next save is written under the new name.
+Progress is saved in `~/Library/Application Support/CROSSTOWN 02/save.txt` on macOS and `%APPDATA%\CROSSTOWN 02\save.txt` on Windows. Saves from the earlier GRIDLOCK '02 name in the old `GRIDLOCK 02` folder load automatically, and the next write goes to the new name.
+
+---
+
+<p align="center"><sub>CROSSTOWN '02 &middot; New York City, fall 2002</sub></p>
