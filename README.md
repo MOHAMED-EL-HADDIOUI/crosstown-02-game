@@ -4,7 +4,7 @@
 
 <h1 align="center">CROSSTOWN '02</h1>
 
-<p align="center"><strong>A whole New York City in one C++ file.</strong><br>
+<p align="center"><strong>A whole New York City in one C++ build.</strong><br>
 Open-world driving and skating in the fall of 2002.</p>
 
 <p align="center">
@@ -12,7 +12,7 @@ Open-world driving and skating in the fall of 2002.</p>
   <img src="https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus&logoColor=white" alt="C++17">
   <img src="https://img.shields.io/badge/OpenGL-4.1-5586A4?style=flat-square&logo=opengl&logoColor=white" alt="OpenGL 4.1">
   <img src="https://img.shields.io/badge/jobs-12-e5361f?style=flat-square&labelColor=0f0d13" alt="12 jobs">
-  <img src="https://img.shields.io/badge/source-one%20file-f7f0de?style=flat-square&labelColor=0f0d13" alt="One source file">
+  <img src="https://img.shields.io/badge/source-24%20modules-f7f0de?style=flat-square&labelColor=0f0d13" alt="24 source modules">
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@ Open-world driving and skating in the fall of 2002.</p>
 
 **CROSSTOWN '02** is an open-world driving and skating game set in New York City in the fall of 2002. Work your way through twelve jobs across Hell’s Kitchen, Midtown and New Jersey, or take the long way home past hot dog carts, storefronts and yellow cabs.
 
-Everything you see and hear runs from one C++ source file, [`gridlock.cpp`](gridlock.cpp) (~77,000 lines). Streets, buildings, vehicles, people, textures, sound effects and music are generated at startup. The only build-time asset is the app icon.
+Everything you see and hear runs from one C++ translation unit: [`gridlock.cpp`](gridlock.cpp) holds the platform layer and includes 24 system modules in [`src/`](src) (~77,000 lines total). Streets, buildings, vehicles, people, textures, sound effects and music are generated at startup. The only build-time asset is the app icon.
 
 > **Origin and license:** CROSSTOWN '02 is a new edition of [GRIDLOCK '02](https://github.com/OminousIndustries/gridlock-02), the game from Bijan Bowen's Claude Opus 5.6 test, released under The Unlicense. This edition adds the native Windows 11 backend, the CROSSTOWN '02 identity and Night tile icon, build tooling, docs and refactoring by [EL HADDIOUI MOHAMED](https://github.com/MOHAMED-EL-HADDIOUI). See [CREDITS.md](CREDITS.md); all code is public domain under [The Unlicense](LICENSE).
 
@@ -48,7 +48,7 @@ Everything you see and hear runs from one C++ source file, [`gridlock.cpp`](grid
 
 ## Under the hood
 
-No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` compiles directly for both platforms:
+No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` and the ordered modules in `src/` compile directly for both platforms:
 
 |  | macOS | Windows 11 |
 | --- | --- | --- |
@@ -62,13 +62,13 @@ No engine, no package manager, no third-party runtime libraries. `gridlock.cpp` 
 - **Native app icon** embedded in the Windows executable and painted at runtime for window, taskbar and macOS Dock icons.
 - **Portable saves** written atomically, with existing `GRIDLOCK '02` saves picked up automatically.
 
-**Repository layout:** [`gridlock.cpp`](gridlock.cpp) is the whole game; [`build-win.bat`](build-win.bat) drives the Windows build; `gridlock.ico` and `gridlock.rc` hold the embedded Windows icon.
+**Repository layout:** [`gridlock.cpp`](gridlock.cpp) is the entry point and platform layer; [`src/`](src) holds the 24 ordered systems (`01_core_math.inc` through `24_game_loop_window.inc`); [`tests/`](tests) holds the standalone math tests; [`.github/workflows/ci.yml`](.github/workflows/ci.yml) builds Windows and macOS and runs the tests; [`build-win.bat`](build-win.bat) drives the Windows build; `gridlock.ico` and `gridlock.rc` hold the embedded Windows icon.
 
 ## Run it
 
 ### macOS
 
-**Requirements:** macOS with Apple’s Command Line Tools (`xcode-select --install`). From the folder containing `gridlock.cpp`:
+**Requirements:** macOS with Apple’s Command Line Tools (`xcode-select --install`). From the repository root (keep `gridlock.cpp` and `src/` together):
 
 ```sh
 clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
@@ -81,7 +81,7 @@ The build uses only system frameworks; the Dock icon is drawn in code.
 
 ### Windows 11
 
-**Requirements:** 64-bit Windows 11, OpenGL 4.1, and TDM-GCC/MinGW-w64 `g++` 10.3.0 (the toolchain this port is built and tested with). From the folder containing `gridlock.cpp`:
+**Requirements:** 64-bit Windows 11, OpenGL 4.1, and TDM-GCC/MinGW-w64 `g++` 10.3.0 (the toolchain this port is built and tested with). From the repository root (keep `gridlock.cpp` and `src/` together):
 
 ```bat
 build-win.bat
@@ -115,6 +115,10 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 | Tab | Show all controls |
 | Esc | Pause |
 | F11 or Alt+Enter | Toggle fullscreen (Windows; on macOS use Cmd+F) |
+
+## Checks
+
+Run `sh tests/run_tests.sh` for the standalone core-math tests. GitHub Actions runs those tests and builds both the Windows executable and the macOS binary on every push and pull request.
 
 ## Saves
 

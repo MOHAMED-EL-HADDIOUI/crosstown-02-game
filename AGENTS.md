@@ -2,9 +2,9 @@
 
 ## Project
 
-- **CROSSTOWN '02** is an open-world driving/skating game that lives entirely in [`gridlock.cpp`](gridlock.cpp) (~76.5k lines, 3.5 MB); the source and binary keep their original `gridlock.cpp` / `gridlock.exe` names. The README images are screenshots only.
-- **Two native backends, one source file:** macOS (Cocoa/Objective-C runtime, OpenGL 4.1, CoreGraphics/CoreText, CoreAudio) under `__APPLE__`, and Windows 11 (Win32/WGL, GDI+, WinMM) under `_WIN32`. Any other target hits `#error`.
-- **No build system, package manager, tests, CI, or external runtime assets.** Streets, vehicles, people, textures, sound effects, and music are generated procedurally at startup. Do not add third-party dependencies or asset files unless the task requires it; `gridlock.ico`/`gridlock.rc` are the only approved build-time assets (embedded Windows executable icon).
+- **CROSSTOWN '02** is an open-world driving/skating game. [`gridlock.cpp`](gridlock.cpp) (~1.4k lines) is the entry point and platform layer; it includes 24 ordered system modules in [`src/`](src) (~77k lines total). The source and binary keep their original `gridlock.cpp` / `gridlock.exe` names. The README images are screenshots only.
+- **Two native backends, one translation unit:** macOS (Cocoa/Objective-C runtime, OpenGL 4.1, CoreGraphics/CoreText, CoreAudio) under `__APPLE__`, and Windows 11 (Win32/WGL, GDI+, WinMM) under `_WIN32`. Any other target hits `#error`.
+- **No package manager or external runtime assets.** Streets, vehicles, people, textures, sound effects, and music are generated procedurally at startup. Do not add third-party dependencies or asset files unless the task requires it; `gridlock.ico`/`gridlock.rc` are the only approved build-time assets (embedded Windows executable icon). Tests live in `tests/`, CI in `.github/workflows/ci.yml`.
 
 ## Build and run
 
@@ -26,7 +26,8 @@ g++ -std=c++17 -O2 -Wa,-mbig-obj -mwindows -municode -static -static-libgcc -sta
 - `build-win.bat` locates `g++` and `windres` on `PATH` or falls back to `C:\TDM-GCC-64\bin\g++.exe` / `windres.exe`, compiles `gridlock.rc` (which references `gridlock.ico`, a 16/24/32/48/64/128/256 multi-size icon), then links `gridlock.res.o`, using `%~dp0`.
 - Full `-O2` builds are slow (~10+ minutes) in this environment; use targeted probes/runtime checks before triggering a full rebuild. A successful build should import only Windows system DLLs (`objdump -p gridlock.exe | grep "DLL Name"`): no `libgcc`, `libstdc++`, or `libwinpthread`.
 - OpenGL 4.1 core is required; startup shows a `MessageBoxA` and exits if context/loader/shader setup fails.
-- `-DGAME_TEST` compiles out both window backends and entry points (`wWinMain`/`main`). `platformInit()` and `winLoadGL()` are called from `Game::init()`; a test harness must provide a current OpenGL 4.1 context. Quick compile gate: `g++ -std=c++17 -O0 -DGAME_TEST -fsyntax-only gridlock.cpp` (use `-municode -DUNICODE -D_UNICODE` for a full-window-backend syntax check without `-DGAME_TEST`).
+- `-DGAME_TEST` compiles out both window backends and entry points (`wWinMain`/`main`). `platformInit()` and `winLoadGL()` are called from `Game::init()`; a runtime harness must provide a current OpenGL 4.1 context. Quick compile gate: `g++ -std=c++17 -O0 -DGAME_TEST -fsyntax-only gridlock.cpp` (use `-municode -DUNICODE -D_UNICODE` for a full-window-backend syntax check without `-DGAME_TEST`).
+- Standalone tests: `sh tests/run_tests.sh` builds and runs `tests/test_core_math.cpp` against `src/01_core_math.inc`.
 
 ### macOS
 
@@ -41,12 +42,12 @@ clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
 
 - This Windows machine has no macOS toolchain; macOS compatibility is maintained by keeping Apple code under `__APPLE__` and can only be source-inspected here. Do not claim a macOS build was tested unless it actually ran on macOS.
 
-## Navigating the single file
+## Navigating the source
 
-Use the numbered section banners (`//  N. TITLE`) rather than reading the file end-to-end; gameplay and shader code is dense and many lines are very long.
+Use the numbered section modules (`src/NN_*.inc`) rather than reading the translation unit end-to-end; gameplay and shader code is dense and many lines are very long.
 
-- `1` core math, `2` renderer + embedded GLSL, `3` signage/text, `4` map, `5` world + streaming, `6` characters, `7` vehicles, `8` audio synthesis, `9` driving/crash physics, `10` computer drivers, `11` street life, `12` police/armed people, `13` skating, `14` player, `15` replay + camera, `16` traffic, `17` collectibles/places, `18` missions, `19` ink, `20` HUD, `21` city plan, `22` saved progress, `23` front end, `24` game loop + window.
-- Windows platform code lives in marker-delimited blocks at the top of the file (`// WIN-GL-BEGIN`, `WIN-CG`, `WIN-TEXT`, `WIN-WAVE`, `WIN-FS`) and the Win32 `Window` block at the end. Focused probes can extract these blocks with `sed`/Python and compile them against the real code.
+- `01_core_math`, `02_renderer` (+ embedded GLSL), `03_signage_text`, `04_map`, `05_world` (+ streaming), `06_characters`, `07_vehicles`, `08_audio`, `09_driving_crash`, `10_computer_drivers`, `11_street_life`, `12_police_armed`, `13_skating`, `14_player`, `15_replay_camera`, `16_traffic`, `17_collectibles_places`, `18_missions`, `19_ink`, `20_hud`, `21_city_plan`, `22_saves`, `23_front_end`, `24_game_loop_window`.
+- The `.inc` files are included by `gridlock.cpp` in numeric order and are not standalone translation units; keep dependencies in that order and preserve the exact include sequence. `gridlock.cpp` holds the shared includes, platform compatibility blocks and platform helpers. Windows blocks are marked `// WIN-GL-BEGIN`, `WIN-CG`, `WIN-TEXT`, `WIN-WAVE`, `WIN-FS` at the top of `gridlock.cpp`; the Win32 `Window` block is in `src/24_game_loop_window.inc`. Focused probes can extract these blocks with `sed`/Python and compile them against the real code.
 - No formatter or linter is configured. Match the surrounding compact style (2-space indentation, dense one-line blocks) and avoid reformatting unrelated code.
 
 ## Platform and architecture gotchas
