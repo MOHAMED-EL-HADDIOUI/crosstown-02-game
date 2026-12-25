@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run math tests
+        run: sh tests/run_tests.sh
+
+  windows:
+    name: Windows 11 (MinGW-w64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+      - name: Run unit tests
+        run: CXX=g++ sh tests/run_tests.sh
+      - name: GAME_TEST compile gate
+        run: g++ -std=c++17 -O0 -DGAME_TEST -fsyntax-only gridlock.cpp
+      - name: Build executable
+        run: |
+          windres gridlock.rc -O coff -o gridlock.res.o
+          g++ -std=c++17 -O2 -Wa,-mbig-obj -mwindows -municode -static -static-libgcc -static-libstdc++ gridlock.cpp gridlock.res.o -o gridlock.exe -lopengl32 -lgdi32 -luser32 -lole32 -luuid -lgdiplus -lwinmm -lshell32
+      - name: Verify binary imports only Windows system DLLs
+        run: |
+          imports=$(objdump -p gridlock.exe | awk '/DLL Name/ {print $3}' | sort -u)
+          echo "$imports"
+          for bad in libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll; do
+            if echo "$imports" | grep -qi "^${bad}$"; then
+              echo "ERROR: unexpected runtime dependency: $bad"
+              exit 1
+            fi
+          done
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: crosstown-02-windows
+          path: gridlock.exe
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Clang)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run unit tests
+        run: sh tests/run_tests.sh
+      - name: GAME_TEST compile gate
+        run: clang++ -std=c++17 -O0 -DGAME_TEST -fsyntax-only gridlock.cpp
+      - name: Build app binary
+        run: |
+          clang++ -std=c++17 -O2 gridlock.cpp -o gridlock \
+            -framework Cocoa -framework OpenGL -framework CoreText \
+            -framework CoreGraphics -framework AudioToolbox
+          ls -l gridlock
+      - name: Upload macOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: crosstown-02-macos
+          path: gridlock
+          if-no-files-found: error
