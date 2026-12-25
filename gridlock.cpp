@@ -984,6 +984,13 @@ static bool winBuildPath(const std::wstring &family, bool bold, float size, cons
   return st == Gdiplus::Ok;
 }
 
+// GenericTypographic drops trailing spaces (a lone space measures 0), so words run together in per-glyph layout.
+static void winMeasureText(Gdiplus::Graphics &mg, const wchar_t *text, INT len, const Gdiplus::Font &font, Gdiplus::RectF &out) {
+  Gdiplus::StringFormat fmt(Gdiplus::StringFormat::GenericTypographic());
+  fmt.SetFormatFlags(fmt.GetFormatFlags() | Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
+  mg.MeasureString(text, len, &font, Gdiplus::PointF(0, 0), &fmt, &out);
+}
+
 static float winFontBaseline(const std::wstring &family, bool bold, float size) {
   Gdiplus::GraphicsPath hp;
   if (!winBuildPath(family, bold, size, L"H", hp)) return size * .8f;
@@ -1058,7 +1065,7 @@ static void CTFontGetAdvancesForGlyphs(CTFontRef fp, int, const CGGlyph *glyphs,
     Gdiplus::Font font(&ff, f->size, f->bold ? Gdiplus::FontStyleBold : Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
     wchar_t wc[2] = {(wchar_t)glyphs[i], 0};
     Gdiplus::RectF out;
-    mg.MeasureString(wc, 1, &font, Gdiplus::PointF(0, 0), Gdiplus::StringFormat::GenericTypographic(), &out);
+    winMeasureText(mg, wc, 1, font, out);
     adv[i] = CGSizeMake(out.Width, 0);
   }
 }
@@ -1103,7 +1110,7 @@ static float CTLineGetTypographicBounds(CTLineRef lp, float *ascent, float *desc
   Gdiplus::Font font(&ff, l->size, l->bold ? Gdiplus::FontStyleBold : Gdiplus::FontStyleRegular, Gdiplus::UnitPixel);
   std::wstring w = winWiden(l->s);
   Gdiplus::RectF out;
-  mg.MeasureString(w.c_str(), (INT)w.size(), &font, Gdiplus::PointF(0, 0), Gdiplus::StringFormat::GenericTypographic(), &out);
+  winMeasureText(mg, w.c_str(), (INT)w.size(), font, out);
   if (ascent) *ascent = winFontBaseline(l->family, l->bold, l->size);
   if (descent) *descent = l->size * .25f;
   if (leading) *leading = 0;
@@ -29644,8 +29651,6 @@ struct World {
           if (out && (block || gTime - t->swap >= SWAP)) drop(*t);
         }
         if (s == Tile::EMPTY && t->d < NEAR_R) want.push_back(t.get());
-        if (s == Tile::BUILT || (s == Tile::QUEUED && t->d < 1)) {
-        }
       }
       std::sort(want.begin(), want.end(), [](Tile *a, Tile *b) { return a->d < b->d; });
       {
@@ -68556,7 +68561,7 @@ void Missions::script(float dt) {
           snd.play(SX_CHEER, .4f);
         }
         goal({-23.5f, 1, 1.2f}, "Grind the blue rail: roll alongside, hold and release SPACE", 1.2f);
-        if (sk8.st == SK_GRIND || (hero.mode == PM_BIKE && sk8.st == SK_GRIND)) next();
+        if (sk8.st == SK_GRIND) next();
       } else {
         if (fresh) {
           phone(C_MINA, "He's tapping his foot, Dex. String a few together. Big finish!");
