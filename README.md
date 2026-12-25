@@ -31,7 +31,7 @@ Open-world driving and skating in the fall of 2002.</p>
 
 Everything you see and hear runs from one C++ source file, [`gridlock.cpp`](gridlock.cpp) (~77,000 lines). Streets, buildings, vehicles, people, textures, sound effects and music are generated at startup. The only build-time asset is the app icon.
 
-> **Origin:** CROSSTOWN '02 is the game from Bijan Bowen’s Claude Opus 5.6 test, now running under a new name with native macOS and Windows 11 backends.
+> **Origin and license:** CROSSTOWN '02 is a new edition of [GRIDLOCK '02](https://github.com/OminousIndustries/gridlock-02), the game from Bijan Bowen's Claude Opus 5.6 test, released under The Unlicense. This edition adds the native Windows 11 backend, the CROSSTOWN '02 identity and Night tile icon, build tooling, docs and refactoring by [EL HADDIOUI MOHAMED](https://github.com/MOHAMED-EL-HADDIOUI). See [CREDITS.md](CREDITS.md); all code is public domain under [The Unlicense](LICENSE).
 
 ## The city is yours
 
@@ -122,4 +122,4 @@ Progress is saved in `~/Library/Application Support/CROSSTOWN 02/save.txt` on ma
 
 ---
 
-<p align="center"><sub>CROSSTOWN '02 &middot; New York City, fall 2002</sub></p>
+<p align="center"><sub>CROSSTOWN '02 &middot; New York City, fall 2002 &middot; <a href="LICENSE">The Unlicense</a> &middot; <a href="CREDITS.md">Credits</a></sub></p>
