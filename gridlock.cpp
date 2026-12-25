@@ -29,6 +29,15 @@
 //    H horn, siren     B radio, music     V look back     C camera     R back on the wheels
 //    M city map        P or ESC pause     CMD F full screen
 //
+//  GAMEPAD (XInput on Windows, GameController on macOS)
+//    left stick / D-pad  move, steer, menus         right stick ....... look around
+//    A .................. jump, ollie, handbrake    B ................. talk, buy, answer, confirm
+//    X .................. tricks, punch, fire       Y ................. get in or out of a vehicle
+//    LB / RB ............ skateboard on/off / replay
+//    LT / RT ............ sprint, manual, wheelie / accelerate, push
+//    Back ............... city map                  Start ............. pause
+//    LS click ........... back on the wheels        RS click .......... camera
+//
 //  SECTIONS, in this order
 //    core math - renderer and shaders - lettering - the map - the world (streets,
 //    landmarks, bridge, New Jersey) and its streaming - people - vehicles - sound -

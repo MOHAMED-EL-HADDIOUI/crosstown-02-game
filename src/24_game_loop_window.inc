@@ -434,8 +434,59 @@ struct Game {
 static Game game;
 
 // ---- what the window needs besides Cocoa, kept apart so that it can be tried without one ----
-// Everything that can be held down: key codes 0-127, then shift, control and the two mouse buttons.
-enum { SRC_SHIFT = 128, SRC_CTRL, SRC_LEFT, SRC_RIGHT, SRC_N };
+// Everything that can be held down: key codes 0-127, then shift, control and the two mouse buttons, then gamepad sources.
+enum {
+  SRC_SHIFT = 128,
+  SRC_CTRL,
+  SRC_LEFT,
+  SRC_RIGHT,
+  SRC_PAD_A,
+  SRC_PAD_B,
+  SRC_PAD_X,
+  SRC_PAD_Y,
+  SRC_PAD_LB,
+  SRC_PAD_RB,
+  SRC_PAD_LT,
+  SRC_PAD_RT,
+  SRC_PAD_BACK,
+  SRC_PAD_START,
+  SRC_PAD_LS,
+  SRC_PAD_RS,
+  SRC_PAD_LU,
+  SRC_PAD_LD,
+  SRC_PAD_LL,
+  SRC_PAD_LR,
+  SRC_PAD_DU,
+  SRC_PAD_DD,
+  SRC_PAD_DL,
+  SRC_PAD_DR,
+  SRC_N
+};
+static int padKey(int src) {
+  switch (src) {
+    case SRC_PAD_A: return K_OLLIE;
+    case SRC_PAD_B: return K_ACT;
+    case SRC_PAD_X: return K_KICK;
+    case SRC_PAD_Y: return K_ENTER;
+    case SRC_PAD_LB: return K_BOARD;
+    case SRC_PAD_RB: return K_REPLAY;
+    case SRC_PAD_LT: return K_MANUAL;
+    case SRC_PAD_RT: return K_UP;
+    case SRC_PAD_BACK: return K_METHOD;
+    case SRC_PAD_START: return K_PAUSE;
+    case SRC_PAD_LS: return K_RESET;
+    case SRC_PAD_RS: return K_CAM;
+    case SRC_PAD_LU:
+    case SRC_PAD_DU: return K_UP;
+    case SRC_PAD_LD:
+    case SRC_PAD_DD: return K_DOWN;
+    case SRC_PAD_LL:
+    case SRC_PAD_DL: return K_LEFT;
+    case SRC_PAD_LR:
+    case SRC_PAD_DR: return K_RIGHT;
+    default: return -1;
+  }
+}
 #ifdef _WIN32
 enum WinSrc {
   WS_UP, WS_DOWN, WS_LEFT, WS_RIGHT, WS_OLLIE, WS_KICK, WS_HEEL, WS_SHOVE, WS_TRE, WS_HARD, WS_IMP, WS_INDY, WS_METHOD,
@@ -450,7 +501,7 @@ static int mapKey(int src) {
   if (src == SRC_SHIFT) return K_MANUAL;
   if (src == SRC_CTRL || src == SRC_LEFT) return K_FIRE;
   if (src == SRC_RIGHT) return K_AIM;
-  return -1;
+  return padKey(src);
 }
 #else
 static int mapKey(int code) {
@@ -463,7 +514,7 @@ static int mapKey(int code) {
       {SRC_CTRL, K_FIRE}, {SRC_LEFT, K_FIRE}, {SRC_RIGHT, K_AIM}};
   for (auto &q : k)
     if (q.first == code) return q.second;
-  return -1;
+  return padKey(code);
 }
 #endif
 struct Held {
@@ -487,6 +538,46 @@ struct Held {
     in.mx = in.my = 0;
   }
 };
+// Normalised gamepad snapshot, filled by XInput on Windows or GameController on macOS.
+struct PadState {
+  bool a = false, b = false, x = false, y = false, lb = false, rb = false, back = false, start = false, ls = false, rs = false;
+  bool du = false, dd = false, dl = false, dr = false;
+  float lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+};
+static float padDead(float v, float d = .20f) {
+  const float a = fabsf(v);
+  if (a <= d) return 0;
+  return (v < 0 ? -1.f : 1.f) * (a - d) / (1 - d);
+}
+// Feeds a gamepad through the same Held/Input path as the keyboard; the right stick adds look deltas while playing.
+static void applyPad(const PadState &p, Held &held, Input &in, float dt, bool play) {
+  const float dz = .35f;
+  auto set = [&](int src, bool on) { held.set(src, on, in); };
+  set(SRC_PAD_A, p.a);
+  set(SRC_PAD_B, p.b);
+  set(SRC_PAD_X, p.x);
+  set(SRC_PAD_Y, p.y);
+  set(SRC_PAD_LB, p.lb);
+  set(SRC_PAD_RB, p.rb);
+  set(SRC_PAD_LT, p.lt > .3f);
+  set(SRC_PAD_RT, p.rt > .3f);
+  set(SRC_PAD_BACK, p.back);
+  set(SRC_PAD_START, p.start);
+  set(SRC_PAD_LS, p.ls);
+  set(SRC_PAD_RS, p.rs);
+  set(SRC_PAD_DU, p.du);
+  set(SRC_PAD_DD, p.dd);
+  set(SRC_PAD_DL, p.dl);
+  set(SRC_PAD_DR, p.dr);
+  set(SRC_PAD_LU, p.ly > dz);
+  set(SRC_PAD_LD, p.ly < -dz);
+  set(SRC_PAD_LL, p.lx < -dz);
+  set(SRC_PAD_LR, p.lx > dz);
+  if (play) {
+    in.mx += padDead(p.rx) * 700.f * dt;
+    in.my += padDead(p.ry) * 430.f * dt;
+  }
+}
 // The time between two pictures as the game should see it, and how often to show one. The clock is read at odd moments, but pictures appear on the beat of the
 // screen, so a step close to a whole number of beats becomes one; what was cut off is paid back little by little, so the game never runs fast or slow. A screen
 // with more than 90 beats a second gets a picture on every beat only while the work fits with room to spare: an even 60 looks better than a 120 that stumbles.
@@ -603,6 +694,59 @@ static double now() {
   static mach_timebase_info_data_t tb;
   if (!tb.denom) mach_timebase_info(&tb);
   return (double)mach_absolute_time() * tb.numer / tb.denom * 1e-9;
+}
+// GameController is loaded on first use so keyboard-only players keep the same framework set.
+static bool macReadPad(PadState &out) {
+  static bool tried = false;
+  static id controllerClass = nullptr;
+  if (!tried) {
+    tried = true;
+    if (dlopen("/System/Library/Frameworks/GameController.framework/GameController", RTLD_LAZY | RTLD_LOCAL))
+      controllerClass = cls("GCController");
+  }
+  if (!controllerClass || !can(controllerClass, "controllers")) return false;
+  id list = msg<id>(controllerClass, "controllers");
+  if (!list || msg<unsigned long>(list, "count") == 0) return false;
+  id controller = msg<id>(list, "objectAtIndex:", (unsigned long)0);
+  if (!controller || !can(controller, "extendedGamepad")) return false;
+  id gp = msg<id>(controller, "extendedGamepad");
+  if (!gp) return false;
+  auto axis = [&](id pad, const char *name) {
+    if (!pad || !can(pad, name)) return 0.f;
+    id a = msg<id>(pad, name);
+    return a ? clampf(msg<float>(a, "value"), -1.f, 1.f) : 0.f;
+  };
+  id ls = can(gp, "leftThumbstick") ? msg<id>(gp, "leftThumbstick") : nullptr;
+  out.lx = axis(ls, "xAxis");
+  out.ly = axis(ls, "yAxis");
+  id rs = can(gp, "rightThumbstick") ? msg<id>(gp, "rightThumbstick") : nullptr;
+  out.rx = axis(rs, "xAxis");
+  out.ry = axis(rs, "yAxis");
+  id dp = can(gp, "dpad") ? msg<id>(gp, "dpad") : nullptr;
+  const float dx = axis(dp, "xAxis"), dy = axis(dp, "yAxis");
+  out.dl = dx < -.5f;
+  out.dr = dx > .5f;
+  out.dd = dy < -.5f;
+  out.du = dy > .5f;
+  auto value = [&](const char *name) {
+    if (!can(gp, name)) return 0.f;
+    id b = msg<id>(gp, name);
+    return b ? clampf(msg<float>(b, "value"), 0.f, 1.f) : 0.f;
+  };
+  auto down = [&](const char *name) { return value(name) > .5f; };
+  out.a = down("buttonA");
+  out.b = down("buttonB");
+  out.x = down("buttonX");
+  out.y = down("buttonY");
+  out.lb = down("leftShoulder");
+  out.rb = down("rightShoulder");
+  out.lt = value("leftTrigger");
+  out.rt = value("rightTrigger");
+  out.start = down("buttonMenu");
+  out.back = down("buttonOptions");
+  out.ls = down("leftThumbstickButton");
+  out.rs = down("rightThumbstickButton");
+  return true;
 }
 
 struct Window {
@@ -983,6 +1127,10 @@ struct Window {
     const double t0 = now();
     const float dt = pace.step(t0);
     place();
+    PadState pad;
+    const bool here_ = active();
+    if (here_) macReadPad(pad);
+    applyPad(pad, held, game.in, dt, here_ && game.mode == Game::PLAY);
     game.frame(dt, 0, pw, ph, scale * R.scale);
     pace.cost(std::max((float)(now() - t0) * 1000, R.gpuMs));
     show();
@@ -1365,6 +1513,59 @@ static HICON winIconHicon(const std::vector<uint8_t> &master, int n) {
   return bmp.GetHICON(&ic) == Gdiplus::Ok ? ic : nullptr;
 }
 
+struct WinXPadGamepad {
+  WORD buttons;
+  BYTE leftTrigger, rightTrigger;
+  SHORT thumbLX, thumbLY, thumbRX, thumbRY;
+};
+struct WinXPadState {
+  DWORD packet;
+  WinXPadGamepad pad;
+};
+typedef DWORD(WINAPI *WinXInputGetState)(DWORD, WinXPadState *);
+// XInput is loaded dynamically so the executable keeps its existing Windows system imports and still runs without a controller.
+static bool winReadPad(PadState &out) {
+  static bool tried = false;
+  static WinXInputGetState fn = nullptr;
+  if (!tried) {
+    tried = true;
+    static const char *dlls[] = {"xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"};
+    for (const char *dll : dlls) {
+      HMODULE h = LoadLibraryA(dll);
+      if (!h) continue;
+      fn = (WinXInputGetState)GetProcAddress(h, "XInputGetState");
+      if (fn) break;
+    }
+  }
+  if (!fn) return false;
+  WinXPadState s = {};
+  bool found = false;
+  for (DWORD i = 0; i < 4 && !found; i++) found = fn(i, &s) == 0;
+  if (!found) return false;
+  const WORD b = s.pad.buttons;
+  out.a = (b & 0x1000) != 0;
+  out.b = (b & 0x2000) != 0;
+  out.x = (b & 0x4000) != 0;
+  out.y = (b & 0x8000) != 0;
+  out.lb = (b & 0x0100) != 0;
+  out.rb = (b & 0x0200) != 0;
+  out.back = (b & 0x0020) != 0;
+  out.start = (b & 0x0010) != 0;
+  out.ls = (b & 0x0040) != 0;
+  out.rs = (b & 0x0080) != 0;
+  out.du = (b & 0x0001) != 0;
+  out.dd = (b & 0x0002) != 0;
+  out.dl = (b & 0x0004) != 0;
+  out.dr = (b & 0x0008) != 0;
+  out.lx = clampf(s.pad.thumbLX / 32768.f, -1.f, 1.f);
+  out.ly = clampf(s.pad.thumbLY / 32768.f, -1.f, 1.f);
+  out.rx = clampf(s.pad.thumbRX / 32768.f, -1.f, 1.f);
+  out.ry = clampf(s.pad.thumbRY / 32768.f, -1.f, 1.f);
+  out.lt = s.pad.leftTrigger / 255.f;
+  out.rt = s.pad.rightTrigger / 255.f;
+  return true;
+}
+
 struct Window {
   HINSTANCE inst = nullptr;
   HICON iconBig = nullptr, iconSmall = nullptr;
@@ -1666,6 +1867,10 @@ struct Window {
     const double t0 = platformNow();
     const float dt = pace.step(t0);
     place();
+    PadState pad;
+    const bool here_ = active();
+    if (here_) winReadPad(pad);
+    applyPad(pad, held, game.in, dt, here_ && game.mode == Game::PLAY);
     game.frame(dt, 0, pw, ph, scale * R.scale);
     pace.cost(std::max((float)(platformNow() - t0) * 1000, R.gpuMs));
     show();

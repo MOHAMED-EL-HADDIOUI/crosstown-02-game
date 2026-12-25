@@ -116,6 +116,23 @@ Press **G** to grab your skateboard, **W** to push and **Space** to ollie. Land 
 | Esc | Pause |
 | F11 or Alt+Enter | Toggle fullscreen (Windows; on macOS use Cmd+F) |
 
+### Gamepad
+
+Plug in a controller and play without the keyboard. Windows reads Xbox-compatible controllers through XInput (loaded on demand); macOS supports extended GameController-compatible controllers.
+
+| Input | Action |
+| --- | --- |
+| Left stick or D-pad | Move, steer, or choose a menu item |
+| Right stick | Look around |
+| A | Jump, ollie, handbrake or confirm |
+| B | Talk, buy, answer the phone or confirm |
+| X | Tricks, punch or fire |
+| Y | Get in or out of a vehicle |
+| LB / RB | Skateboard on / off / replay |
+| LT / RT | Sprint, manual or wheelie / accelerate or push |
+| Back / Start | City map / pause |
+| Left / right stick click | Reset / camera |
+
 ## Checks
 
 Run `sh tests/run_tests.sh` for the standalone core-math tests. GitHub Actions runs those tests and builds both the Windows executable and the macOS binary on every push and pull request.

@@ -11,6 +11,7 @@
 Work in this repository by **EL HADDIOUI MOHAMED** ([@MOHAMED-EL-HADDIOUI](https://github.com/MOHAMED-EL-HADDIOUI)):
 
 - Native Windows 11 backend: Win32/WGL windowing and input, GDI+ text and 2D layer, WinMM audio, atomic wide-path saves.
+- Gamepad support: XInput on Windows and GameController on macOS, mapped through the shared input layer.
 - CROSSTOWN '02 rebrand, Night tile + roundel app icon (`gridlock.ico`, procedural Windows icon and macOS icon painter) and README/screenshots.
 - Windows build script, developer docs, tests, CI and modular source layout.
 - Bug fixes and refactoring, including GDI+ trailing-space text layout and removal of dead or redundant branches.
