@@ -42,9 +42,9 @@ Everything you see and hear runs from one C++ translation unit: [`gridlock.cpp`]
 - **Nothing pre-baked.** Geometry, textures, characters, sound effects and music are built in code at startup.
 
 <p align="center">
-  <a href="kickflip.jpg"><img src="kickflip.jpg" width="82%" alt="Ollieing through a crosswalk with a mission prompt and trick score visible"></a>
+  <a href="kickflip.jpg"><img src="kickflip.jpg" width="82%" alt="Kickflipping toward the blue rail with a mission prompt and trick score visible"></a>
 </p>
-<p align="center"><sub>Hitting the street with a mission prompt and trick score on screen.</sub></p>
+<p align="center"><sub>Kickflip +80 on the way to the blue rail.</sub></p>
 
 ## Under the hood
 
